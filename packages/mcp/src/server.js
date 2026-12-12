@@ -47,7 +47,8 @@ server.registerTool(
       contrast: z.number().optional(),
       saturation: z.number().min(0).max(100).optional(),
       output: outputFormatSchema.optional(),
-      formula: z.enum(['wcag2', 'wcag3']).optional()
+      formula: z.enum(['wcag2', 'wcag3']).optional(),
+      asCssVariables: z.boolean().optional()
     })
   },
   async (args) => {
