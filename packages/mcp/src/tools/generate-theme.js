@@ -11,6 +11,7 @@ governing permissions and limitations under the License.
 */
 
 import {Theme, Color, BackgroundColor} from '@adobe/leonardo-contrast-colors';
+import {formatContrastColorsCss} from './format-contrast-colors-css.js';
 
 /**
  * @param {{
@@ -21,12 +22,13 @@ import {Theme, Color, BackgroundColor} from '@adobe/leonardo-contrast-colors';
  *   saturation?: number;
  *   output?: string;
  *   formula?: 'wcag2' | 'wcag3';
+ *   asCssVariables?: boolean;
  * }} args
- * @returns {import('@adobe/leonardo-contrast-colors').Theme['contrastColors']}
+ * @returns {import('@adobe/leonardo-contrast-colors').Theme['contrastColors'] | { contrastColors: import('@adobe/leonardo-contrast-colors').Theme['contrastColors'], css: string }}
  */
 export function generateTheme(args) {
   try {
-    const {colors: colorDefs, backgroundColor: bgDef, lightness, contrast = 1, saturation = 100, output = 'HEX', formula = 'wcag2'} = args;
+    const {colors: colorDefs, backgroundColor: bgDef, lightness, contrast = 1, saturation = 100, output = 'HEX', formula = 'wcag2', asCssVariables = false} = args;
 
     const bg = new BackgroundColor({
       name: bgDef.name,
@@ -54,7 +56,16 @@ export function generateTheme(args) {
       formula
     });
 
-    return theme.contrastColors;
+    const contrastColors = theme.contrastColors;
+
+    if (asCssVariables) {
+      return {
+        contrastColors,
+        css: formatContrastColorsCss(contrastColors)
+      };
+    }
+
+    return contrastColors;
   } catch (err) {
     throw new Error(`Failed to generate theme: ${err.message}`);
   }

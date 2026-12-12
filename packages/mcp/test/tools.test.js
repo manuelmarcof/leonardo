@@ -17,23 +17,25 @@ import {checkContrast} from '../src/tools/check-contrast.js';
 import {convertColor} from '../src/tools/convert-color.js';
 import {createPalette} from '../src/tools/create-palette.js';
 
+const themeFixture = {
+  colors: [
+    {
+      name: 'blue',
+      colorKeys: ['#5CDBFF', '#0000FF'],
+      ratios: [3, 4.5]
+    }
+  ],
+  backgroundColor: {
+    name: 'gray',
+    colorKeys: ['#cacaca'],
+    ratios: [2, 3, 4.5, 8]
+  },
+  lightness: 97
+};
+
 describe('generate-theme', () => {
   it('returns contrastColors with background and color entries', () => {
-    const result = generateTheme({
-      colors: [
-        {
-          name: 'blue',
-          colorKeys: ['#5CDBFF', '#0000FF'],
-          ratios: [3, 4.5]
-        }
-      ],
-      backgroundColor: {
-        name: 'gray',
-        colorKeys: ['#cacaca'],
-        ratios: [2, 3, 4.5, 8]
-      },
-      lightness: 97
-    });
+    const result = generateTheme(themeFixture);
     assert(Array.isArray(result));
     assert(result.length >= 1);
     assert(result[0].background);
@@ -41,6 +43,50 @@ describe('generate-theme', () => {
     assert(withValues);
     assert(withValues.values.length === 2);
     assert(typeof withValues.values[0].value === 'string');
+  });
+
+  it('without asCssVariables returns the contrastColors array only', () => {
+    const result = generateTheme(themeFixture);
+    assert(Array.isArray(result));
+    assert(!('css' in /** @type {object} */ (result)));
+    const explicitFalse = generateTheme({...themeFixture, asCssVariables: false});
+    assert(Array.isArray(explicitFalse));
+  });
+
+  it('with asCssVariables returns contrastColors and css for numeric ratios', () => {
+    const result = generateTheme({...themeFixture, asCssVariables: true});
+    assert(!Array.isArray(result));
+    assert(Array.isArray(result.contrastColors));
+    assert(typeof result.css === 'string');
+    assert(result.css.includes('--background:'));
+    assert(result.css.includes('--blue100:'));
+    assert(result.css.includes('/* 3 below AA */'));
+    assert(result.css.includes('/* 4.5 AA */'));
+    const blue200 = result.contrastColors.find((r) => r.name === 'blue').values.find((v) => v.name === 'blue200');
+    assert(result.css.includes(`--blue200: ${blue200.value};`));
+  });
+
+  it('with asCssVariables uses custom token names from named ratio objects', () => {
+    const result = generateTheme({
+      colors: [
+        {
+          name: 'blue',
+          colorKeys: ['#0000FF'],
+          ratios: {'blue-large': 3, 'blue-small': 4.5}
+        }
+      ],
+      backgroundColor: {
+        name: 'gray',
+        colorKeys: ['#cacaca'],
+        ratios: {'bg-muted': 2}
+      },
+      lightness: 97,
+      asCssVariables: true
+    });
+    assert(result.css.includes('--blue-large:'));
+    assert(result.css.includes('--blue-small:'));
+    assert(result.css.includes('--bg-muted:'));
+    assert(!result.css.includes('--blue100:'));
   });
 });
 
